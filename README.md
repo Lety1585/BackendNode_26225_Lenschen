@@ -36,3 +36,8 @@ Ejemplos:
 ### 📌 Consultar todos los productos
 ```bash
 npm run start GET products
+
+### Versiones en Github
+git add .
+git commit -m ""
+git branch -M main

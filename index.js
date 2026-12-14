@@ -1,105 +1,76 @@
-console.log("Inicio de la aplicacion");
-console.log(process.argv);
+import express from 'express';
+import productsRouter from './src/routes/products.routes.js';
 
-const args = process.argv.slice(2);
+const app = express();
+const PORT = 3000;
 
-const API_BASE = "https://fakestoreapi.com";
+app.use(express.json());
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  next();
+});
 
+app.use((req, res, next) => {
+  console.log(`Datos: ${req.method} ${req.url}`);
+  next();
+});
 
-async function getAllProducts() {
-  const { ok, status, data } = await fetch(`${API_BASE}/products`, {
-    method: "GET",
+app.get('/', (req, res) => {
+  res.send('Hola mundo!');
+});
+
+app.use(productsRouter);
+
+//
+app.get('/ping', (req, res, next) => {
+  res.status(200).send("pong");
+  console.log("Ping recibido");
+  //next();
+});
+
+app.get('/JSON', (req, res) => {
+  res.status(200).json({
+    data: [{ id: 1, email: "user1@example.com" }, { id: 2, email: "user2@example.com" }, { id: 3, email: "user3@example.com" }],
+    mensaje: "Respuesta en formato JSON"
   });
+});
+app.get('/HTML', (req, res) => {
+  res.status(200).send(`
+    <html>
+      <head>
+        <title>Mi Aplicación</title>
+      </head>
+      <body>
+        <h1>Bienvenido a mi aplicación</h1>
+        <p>Este es un ejemplo de respuesta en formato HTML.</p>
+      </body>
+    </html>
+  `);
+});
 
-  if (!ok) throw new Error(`GET /products failed (${status})`);
-  return data;
-}
+app.get('/item/:id', (req, res) => {
+  const itemId = req.params.id;
+  res.send(`Devolviendo el ítem con ID: ${itemId}`);
+});
 
-async function getProductById(id) {
-  const { ok, status, data } = await fetch(`${API_BASE}/products/${id}`, {
-    method: "GET",
+app.get('/items', (req, res) => {
+  const category = req.query.category;
+  const price = req.query.price;
+  res.send(`Categoría: ${category}, Precio: ${price}`);
+});
+
+
+/////////////////
+app.use((req, res) => {
+  res.status(404).json({
+    error: "Ruta no encontrada",
+    mensaje: `El recurso ${req.url} no existe en el servidor`
   });
+});
 
-  if (!ok) throw new Error(`GET /products/${id} failed (${status})`);
-  return data;
-}
-
-async function createProduct({ title, price, category }) {
-  const { ok, status, data } = await fetch(`${API_BASE}/products`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, price, category }),
-  });
-
-  if (!ok) throw new Error(`POST /products failed (${status})`);
-  return data;
-}
-
-async function deleteProduct(id) {
-  const { ok, status, data } = await fetch(`${API_BASE}/products/${id}`, {
-    method: "DELETE",
-  });
-
-  if (!ok) throw new Error(`DELETE /products/${id} failed (${status})`);
-  return data;
-}
-
-async function main() {
-  const [method, route, ...rest] = args;
-
-  switch (method) {
-    case "GET": {
-      if (route === "products") {
-        const products = await getAllProducts();
-        console.log(products);
-        return;
-      }
-
-      if (route && route.startsWith("products/")) {
-        const id = route.split("/")[1];
-        const product = await getProductById(id);
-        console.log(product);
-        return;
-      }
-
-      console.log("GET command incomplete or incorrect");
-      return;
-    }
-
-    case "POST": {
-      if (route !== "products") {
-        console.log("POST command incomplete or incorrect");
-        return;
-      }
-
-      const [title, priceRaw, category] = rest;
-      const price = Number(priceRaw);
-      if (!title || Number.isNaN(price) || !category) {
-        console.log("Information missing or incorrect for creating a product. Please provide title, price, and category.");
-        return;
-      }
-
-      const created = await createProduct({ title, price, category });
-      console.log(created);
-      console.log("product id:", created.id);
-      return;
-    }
-
-    case "DELETE": {
-      if (route && route.startsWith("products/")) {
-        const id = route.split("/")[1];
-        const result = await deleteProduct(id);
-        console.log("Product deleted:", result);
-        return;
-      }
-
-      console.log("DELETE command incomplete or incorrect");
-      return;
-    }
-
-    default:
-      console.log("Command incomplete or incorrect");
-  }
-}
-
-main().catch((err) => console.error("Fatal:", err.message));
+app.listen(PORT, () => {
+  console.log(`Server is running at http://localhost:${PORT}`);
+});
